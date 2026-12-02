@@ -1,0 +1,24 @@
+{
+  "name": "Clickstream Streaming Ingestion",
+  "description": "Reads clickstream JSON from Pub/Sub, routes bad records to GCS DLQ, and streams valid records to BigQuery.",
+  "parameters": [
+    {
+      "name": "input_subscription",
+      "label": "Pub/Sub Input Subscription",
+      "helpText": "Full Pub/Sub subscription path: projects/<project>/subscriptions/<sub>",
+      "regexes": ["^projects/[^/]+/subscriptions/[^/]+$"]
+    },
+    {
+      "name": "output_table",
+      "label": "BigQuery Output Table",
+      "helpText": "Destination BigQuery table: <project>:<dataset>.<table>",
+      "regexes": ["^[^:]+:[^.]+\\.[^.]+$"]
+    },
+    {
+      "name": "dlq_bucket_prefix",
+      "label": "Dead-Letter GCS Prefix",
+      "helpText": "GCS prefix for malformed events: gs://<bucket>/clickstream/",
+      "regexes": ["^gs://.+$"]
+    }
+  ]
+}

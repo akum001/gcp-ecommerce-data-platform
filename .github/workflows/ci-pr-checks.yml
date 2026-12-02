@@ -1,0 +1,36 @@
+name: CI - Lint, Unit Tests & Terraform Validate
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  python-tests-and-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: uv pip install --system -r requirements-dev.txt
+      - name: Run Ruff linter
+        run: ruff check .
+      - name: Run Pytest suite
+        run: pytest -v
+
+  terraform-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+      - name: Terraform Format & Validate
+        working-directory: infra/environments/dev
+        run: |
+          terraform fmt -check -recursive ../../
+          terraform init -backend=false
+          terraform validate

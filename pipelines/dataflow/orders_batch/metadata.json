@@ -1,0 +1,24 @@
+{
+  "name": "Orders Batch Ingestion",
+  "description": "Reads daily order CSVs from GCS, routes invalid rows to DLQ, and loads valid rows into BigQuery staging.",
+  "parameters": [
+    {
+      "name": "input_path",
+      "label": "GCS Input File Pattern",
+      "helpText": "GCS pattern for daily order CSVs: gs://<bucket>/orders/YYYY-MM-DD/*.csv",
+      "regexes": ["^gs://.+$"]
+    },
+    {
+      "name": "output_table",
+      "label": "BigQuery Staging Table",
+      "helpText": "Destination BigQuery staging table: <project>:staging.orders_YYYYMMDD",
+      "regexes": ["^[^:]+:[^.]+\\.[^.]+$"]
+    },
+    {
+      "name": "dlq_path",
+      "label": "Dead-Letter GCS Prefix",
+      "helpText": "GCS prefix for rejected order rows: gs://<bucket>/orders/YYYY-MM-DD/errors",
+      "regexes": ["^gs://.+$"]
+    }
+  ]
+}
