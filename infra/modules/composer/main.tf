@@ -9,11 +9,11 @@ resource "google_composer_environment" "composer_env" {
 
   config {
     software_config {
-      image_version = "composer-3-airflow-2.10.2-build.5"
+      image_version = "composer-3-airflow-2.11.1"
 
       env_variables = {
         ENV        = var.env
-        GCP_PROJECT = var.project_id
+        DATA_PLATFORM_PROJECT = var.project_id
         GCP_REGION = var.region
       }
 

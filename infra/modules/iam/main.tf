@@ -64,3 +64,23 @@ resource "google_project_iam_member" "composer_iam" {
 output "producer_sa_email" { value = google_service_account.producer.email }
 output "dataflow_sa_email" { value = google_service_account.dataflow_worker.email }
 output "composer_sa_email" { value = google_service_account.composer.email }
+data "google_project" "current" {
+  project_id = var.project_id
+}
+
+locals {
+  default_compute_sa = "${data.google_project.current.number}-compute@developer.gserviceaccount.com"
+  cloudbuild_roles = [
+    "roles/cloudbuild.builds.builder",
+    "roles/storage.admin",
+    "roles/artifactregistry.writer",
+    "roles/logging.logWriter",
+  ]
+}
+
+resource "google_project_iam_member" "cloudbuild_compute_sa" {
+  for_each = toset(local.cloudbuild_roles)
+  project  = var.project_id
+  role     = each.value
+  member   = "serviceAccount:${local.default_compute_sa}"
+}
