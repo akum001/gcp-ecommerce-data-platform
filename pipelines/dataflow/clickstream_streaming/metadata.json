@@ -6,19 +6,31 @@
       "name": "input_subscription",
       "label": "Pub/Sub Input Subscription",
       "helpText": "Full Pub/Sub subscription path: projects/<project>/subscriptions/<sub>",
-      "regexes": ["^projects/[^/]+/subscriptions/[^/]+$"]
+      "regexes": [
+        "^projects/[^/]+/subscriptions/[^/]+$"
+      ]
     },
     {
       "name": "output_table",
       "label": "BigQuery Output Table",
       "helpText": "Destination BigQuery table: <project>:<dataset>.<table>",
-      "regexes": ["^[^:]+:[^.]+\\.[^.]+$"]
+      "regexes": [
+        "^[^:]+:[^.]+\\.[^.]+$"
+      ]
     },
     {
       "name": "dlq_bucket_prefix",
       "label": "Dead-Letter GCS Prefix",
       "helpText": "GCS prefix for malformed events: gs://<bucket>/clickstream/",
-      "regexes": ["^gs://.+$"]
+      "regexes": [
+        "^gs://.+$"
+      ]
+    },
+    {
+      "name": "sdk_container_image",
+      "label": "SDK Container Image",
+      "helpText": "Custom worker SDK container image URI",
+      "isOptional": true
     }
   ]
 }

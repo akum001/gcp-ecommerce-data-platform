@@ -1,0 +1,7 @@
+steps:
+  - name: 'gcr.io/kaniko-project/executor:latest'
+    args:
+      - '--destination=${_IMAGE_URI}'
+      - '--destination=asia-south1-docker.pkg.dev/${PROJECT_ID}/data-platform-repo/clickstream-streaming:latest'
+      - '--cache=true'
+      - '--cache-ttl=24h'

@@ -9,7 +9,7 @@ from airflow.providers.google.cloud.transfers.gcs_to_gcs import GCSToGCSOperator
 from common.callbacks import task_failure_alert
 
 ENV = os.getenv("ENV", "dev")
-PROJECT_ID = os.getenv("GCP_PROJECT", "local-dev-project")
+PROJECT_ID = os.getenv("DATA_PLATFORM_PROJECT") or os.getenv("GCP_PROJECT", "local-dev-project")
 REGION = os.getenv("GCP_REGION", "asia-south1")
 
 LANDING_BUCKET = f"{PROJECT_ID}-{ENV}-landing"
@@ -72,6 +72,7 @@ def ecommerce_reconciliation_pipeline():
                     "tempLocation": f"gs://{TEMP_BUCKET}/batch-temp",
                     "stagingLocation": f"gs://{TEMP_BUCKET}/batch-staging",
                     "maxWorkers": 2,
+                "sdkContainerImage": f"{REGION}-docker.pkg.dev/{PROJECT_ID}/data-platform-repo/orders-batch:latest",
                     "machineType": "e2-standard-2",
                 },
             }

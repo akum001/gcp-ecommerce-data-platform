@@ -3,9 +3,24 @@ import logging
 
 import apache_beam as beam
 from apache_beam.io.fileio import WriteToFiles
+from apache_beam.io.gcp.bigquery_tools import RetryStrategy
 from apache_beam.options.pipeline_options import PipelineOptions, SetupOptions, StandardOptions
 from apache_beam.transforms.window import FixedWindows
 from src.transforms import ParseAndValidateClickstreamFn
+
+CLICKSTREAM_BQ_SCHEMA = {
+    "fields": [
+        {"name": "event_id", "type": "STRING", "mode": "REQUIRED"},
+        {"name": "session_id", "type": "STRING", "mode": "REQUIRED"},
+        {"name": "user_id", "type": "STRING", "mode": "REQUIRED"},
+        {"name": "event_type", "type": "STRING", "mode": "REQUIRED"},
+        {"name": "product_id", "type": "STRING", "mode": "NULLABLE"},
+        {"name": "category", "type": "STRING", "mode": "NULLABLE"},
+        {"name": "price", "type": "NUMERIC", "mode": "NULLABLE"},
+        {"name": "event_timestamp", "type": "TIMESTAMP", "mode": "REQUIRED"},
+        {"name": "ingested_at", "type": "TIMESTAMP", "mode": "REQUIRED"},
+    ]
+}
 
 
 def run(argv: list[str] | None = None) -> None:
@@ -39,7 +54,9 @@ def run(argv: list[str] | None = None) -> None:
             | "WriteValidToBigQuery"
             >> beam.io.WriteToBigQuery(
                 table=known_args.output_table,
-                method=beam.io.WriteToBigQuery.Method.STORAGE_WRITE_API,
+                schema=CLICKSTREAM_BQ_SCHEMA,
+                method=beam.io.WriteToBigQuery.Method.STREAMING_INSERTS,
+                insert_retry_strategy=RetryStrategy.RETRY_ON_TRANSIENT_ERROR,
                 write_disposition=beam.io.BigQueryDisposition.WRITE_APPEND,
                 create_disposition=beam.io.BigQueryDisposition.CREATE_NEVER,
             )
