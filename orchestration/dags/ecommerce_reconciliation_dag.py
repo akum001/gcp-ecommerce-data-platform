@@ -2,7 +2,10 @@ import os
 from datetime import datetime, timedelta
 
 from airflow.decorators import dag
-from airflow.providers.google.cloud.operators.bigquery import BigQueryInsertJobOperator
+from airflow.providers.google.cloud.operators.bigquery import (
+    BigQueryCheckOperator,
+    BigQueryInsertJobOperator,
+)
 from airflow.providers.google.cloud.operators.dataflow import DataflowStartFlexTemplateOperator
 from airflow.providers.google.cloud.sensors.gcs import GCSObjectsWithPrefixExistenceSensor
 from airflow.providers.google.cloud.transfers.gcs_to_gcs import GCSToGCSOperator
@@ -121,7 +124,16 @@ def ecommerce_reconciliation_pipeline():
         params={"project_id": PROJECT_ID},
     )
 
-    # 6. Archive processed raw CSV files so re-runs stay clean
+    # 6. Post-reconciliation mart & curated data quality gate
+    verify_mart_reconciliation_dq = BigQueryCheckOperator(
+        task_id="verify_mart_reconciliation_dq",
+        sql="{% include 'sql/mart_dq_checks.sql' %}",
+        use_legacy_sql=False,
+        location=REGION,
+        params={"project_id": PROJECT_ID},
+    )
+
+    # 7. Archive processed raw CSV files so re-runs stay clean
     archive_raw_orders = GCSToGCSOperator(
         task_id="archive_raw_orders",
         source_bucket=LANDING_BUCKET,
@@ -131,7 +143,7 @@ def ecommerce_reconciliation_pipeline():
         move_object=True,
     )
 
-    # 7. Drop ephemeral staging table (runs even if downstream tasks fail)
+    # 8. Drop ephemeral staging table (runs even if downstream tasks fail)
     cleanup_staging_table = BigQueryInsertJobOperator(
         task_id="cleanup_staging_table",
         location=REGION,
@@ -150,6 +162,7 @@ def ecommerce_reconciliation_pipeline():
         >> run_staging_dq_checks
         >> merge_curated_orders
         >> build_conversion_mart
+        >> verify_mart_reconciliation_dq
         >> archive_raw_orders
         >> cleanup_staging_table
     )

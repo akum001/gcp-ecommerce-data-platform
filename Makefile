@@ -71,3 +71,10 @@ deploy-infra:
 
 destroy-infra:
 	cd infra/environments/$(ENV) && terraform destroy -var="project_id=$(PROJECT_ID)"
+
+.PHONY: inspect-dlq replay-dlq
+inspect-dlq:
+	python3 scripts/dlq_manager.py --project-id $(PROJECT_ID) inspect --stream all
+
+replay-dlq:
+	python3 scripts/dlq_manager.py --project-id $(PROJECT_ID) replay --stream $(STREAM)
