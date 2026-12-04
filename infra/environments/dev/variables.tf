@@ -20,3 +20,9 @@ variable "producer_image" {
   type        = string
   default     = "us-docker.pkg.dev/cloudrun/container/job:latest"
 }
+
+variable "alert_email" {
+  description = "Optional email address for Cloud Monitoring alert notifications"
+  type        = string
+  default     = ""
+}

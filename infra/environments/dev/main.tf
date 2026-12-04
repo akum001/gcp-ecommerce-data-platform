@@ -26,6 +26,7 @@ locals {
     "run.googleapis.com",
     "cloudbuild.googleapis.com",
     "artifactregistry.googleapis.com",
+    "monitoring.googleapis.com",
   ]
 }
 
@@ -85,6 +86,17 @@ module "composer" {
   depends_on        = [module.iam]
 }
 
+module "monitoring" {
+  source             = "../../modules/monitoring"
+  project_id         = var.project_id
+  env                = var.env
+  subscription_name  = "clickstream-events-dataflow-sub-${var.env}"
+  streaming_job_name = "clickstream-streaming-${var.env}"
+  composer_env_name  = "ecommerce-composer-${var.env}"
+  alert_email        = var.alert_email
+  depends_on         = [google_project_service.apis, module.pubsub, module.composer]
+}
+
 output "composer_dag_gcs_prefix" {
   value = module.composer.composer_dag_gcs_prefix
 }
@@ -95,4 +107,8 @@ output "airflow_uri" {
 
 output "cloud_run_job_name" {
   value = module.producer.cloud_run_job_name
+}
+
+output "monitoring_dashboard_id" {
+  value = module.monitoring.dashboard_id
 }
