@@ -16,7 +16,7 @@ def test_dag_files_have_valid_python_syntax():
 def test_sql_includes_exist_and_are_non_empty():
     dag_source = (DAGS_DIR / "ecommerce_reconciliation_dag.py").read_text(encoding="utf-8")
     included_paths = re.findall(r"\{%\s*include\s+'([^']+)'\s*%\}", dag_source)
-    assert len(included_paths) == 3, f"Expected 3 SQL includes, found {included_paths}"
+    assert len(included_paths) == 3, f"Expected 4 SQL includes, found {included_paths}"
 
     for rel_path in included_paths:
         sql_file = Path("orchestration") / rel_path
