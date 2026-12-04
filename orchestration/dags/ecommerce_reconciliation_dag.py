@@ -72,7 +72,10 @@ def ecommerce_reconciliation_pipeline():
                     "tempLocation": f"gs://{TEMP_BUCKET}/batch-temp",
                     "stagingLocation": f"gs://{TEMP_BUCKET}/batch-staging",
                     "maxWorkers": 2,
-                "sdkContainerImage": f"{REGION}-docker.pkg.dev/{PROJECT_ID}/data-platform-repo/orders-batch:latest",
+                    "sdkContainerImage": (
+                        f"{REGION}-docker.pkg.dev/{PROJECT_ID}/"
+                        "data-platform-repo/orders-batch:latest"
+                    ),
                     "machineType": "e2-standard-2",
                 },
             }
