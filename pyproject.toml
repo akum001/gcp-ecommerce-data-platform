@@ -11,7 +11,7 @@ addopts = "--import-mode=importlib"
 testpaths = [
     "pipelines/dataflow/clickstream_streaming/tests",
     "pipelines/dataflow/orders_batch/tests",
-    "orchestration/tests",
+    "orchestration/tests", "tests",
 ]
 filterwarnings = [
     "ignore:cannot collect test class 'TestPipeline':pytest.PytestCollectionWarning",
