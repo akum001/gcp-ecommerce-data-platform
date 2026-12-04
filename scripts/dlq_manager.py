@@ -6,7 +6,7 @@ import argparse
 import json
 import subprocess
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 
@@ -148,7 +148,7 @@ def cmd_replay(project_id: str, stream: str, execute: bool) -> None:
             )
         print(f"Published {len(payloads)} replayed message(s) to topic '{topic}'.")
     elif stream == "orders":
-        ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
         dest_uri = f"gs://{project_id}-dev-landing/orders/replayed/orders_replay_{ts}.jsonl"
         body = "\n".join(payloads) + "\n"
         subprocess.run(
