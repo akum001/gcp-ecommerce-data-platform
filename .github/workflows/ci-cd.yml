@@ -1,0 +1,113 @@
+name: CI/CD — Lint, Test, Terraform & GCP Deploy
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  PYTHON_VERSION: "3.11"
+  TERRAFORM_VERSION: "1.9.8"
+  REGION: "asia-south1"
+
+jobs:
+  quality-and-tests:
+    name: Lint, Unit Tests & Terraform Validate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: "pip"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff pytest
+          for req in services/*/requirements.txt pipelines/dataflow/*/requirements.txt; do
+            [ -f "$req" ] && pip install -r "$req"
+          done
+
+      - name: Run Ruff linter
+        run: ruff check .
+
+      - name: Run Pytest unit tests
+        run: pytest
+
+      - name: Set up Terraform ${{ env.TERRAFORM_VERSION }}
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+
+      - name: Terraform Format Check
+        run: terraform fmt -check -recursive infra/
+
+      - name: Terraform Init & Validate
+        working-directory: infra/environments/dev
+        run: |
+          terraform init -backend=false
+          terraform validate
+
+  deploy-to-gcp:
+    name: Build Flex Templates & Sync Composer DAGs
+    needs: quality-and-tests
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud via OIDC
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+
+      - name: Set up Terraform ${{ env.TERRAFORM_VERSION }}
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+
+      - name: Terraform Init & Plan (Remote GCS State)
+        working-directory: infra/environments/dev
+        run: |
+          terraform init
+          terraform plan -var="project_id=${{ vars.GCP_PROJECT_ID }}" -no-color
+
+      - name: Build & Push Dataflow Flex Templates via Kaniko
+        env:
+          PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+        run: |
+          if gcloud artifacts repositories describe data-platform-repo --location="${{ env.REGION }}" >/dev/null 2>&1; then
+            make build-streaming-template
+            make build-batch-template
+          else
+            echo "Artifact Registry repo not provisioned (environment currently torn down); skipping template build."
+          fi
+
+      - name: Sync Airflow DAGs & SQL to Cloud Composer 3
+        env:
+          PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+        run: |
+          if gcloud composer environments describe ecommerce-composer-dev --location="${{ env.REGION }}" >/dev/null 2>&1; then
+            make sync-dags
+          else
+            echo "Cloud Composer environment not provisioned (environment currently torn down); skipping DAG sync."
+          fi

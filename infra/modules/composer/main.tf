@@ -12,9 +12,9 @@ resource "google_composer_environment" "composer_env" {
       image_version = "composer-3-airflow-2.11.1"
 
       env_variables = {
-        ENV        = var.env
+        ENV                   = var.env
         DATA_PLATFORM_PROJECT = var.project_id
-        GCP_REGION = var.region
+        GCP_REGION            = var.region
       }
 
       airflow_config_overrides = {
