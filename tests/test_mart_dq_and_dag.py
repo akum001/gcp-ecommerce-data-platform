@@ -4,7 +4,7 @@ from pathlib import Path
 
 
 def test_mart_dq_sql_exists_and_checks_untracked_orders() -> None:
-    sql_file = Path("orchestration/dags/sql/mart_dq_checks.sql")
+    sql_file = Path("orchestration/sql/mart_dq_checks.sql")
     assert sql_file.exists(), "mart_dq_checks.sql must exist in orchestration/dags/sql/"
     content = sql_file.read_text()
     assert "total_untracked = 0" in content
